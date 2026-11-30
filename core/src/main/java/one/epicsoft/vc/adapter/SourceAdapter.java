@@ -1,6 +1,7 @@
 package one.epicsoft.vc.adapter;
 
 import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
 import one.epicsoft.vc.enums.SourceType;
 import one.epicsoft.vc.jpa.entity.ComponentEntity;
 import one.epicsoft.vc.version.VersionCandidate;
@@ -29,4 +30,19 @@ public interface SourceAdapter {
    */
   @Nonnull
   List<VersionCandidate> fetchCandidates(@Nonnull ComponentEntity component);
+
+  /**
+   * The same for a tag pattern other than the stored one, as a preview asks for it. Only a source that filters by name
+   * uses the pattern; every other one answers as above.
+   */
+  @Nonnull
+  default List<VersionCandidate> fetchCandidates(@Nonnull final ComponentEntity component, @Nullable final String tagPattern) {
+    return this.fetchCandidates(component);
+  }
+
+  /** The part of a tag pattern the source filters on; null where the source always answers with every tag. */
+  @Nullable
+  default String nameFilter(@Nullable final String tagPattern) {
+    return null;
+  }
 }
