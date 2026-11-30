@@ -55,6 +55,45 @@ class AdapterParsingTest {
   }
 
   @Test
+  void filtersDockerHubOnTheLiteralStartOfTheTagPattern() {
+    assertEquals("alpine-v", this.dockerHub.nameFilter("^alpine-v\\d+\\.\\d+\\.\\d+$"));
+    assertEquals("1.", this.dockerHub.nameFilter("^1\\.\\d*[02468]\\.\\d+-alpine3\\.24$"));
+    assertEquals("re", this.dockerHub.nameFilter("^re+lease"));
+    assertEquals("a", this.dockerHub.nameFilter("^ab*c"));
+    // An optional, alternative or missing start filters nothing: a filter must never drop a tag the pattern accepts.
+    assertNull(this.dockerHub.nameFilter("^v?\\d+\\.\\d+$"));
+    assertNull(this.dockerHub.nameFilter("^\\d+\\.\\d+-alpine$"));
+    assertNull(this.dockerHub.nameFilter("^alpine|^ubuntu"));
+    assertNull(this.dockerHub.nameFilter("alpine-v\\d+"));
+    assertNull(this.dockerHub.nameFilter(null));
+  }
+
+  @Test
+  void asksDockerHubOnlyForTagsThatStartLikeThePattern() {
+    // GitLab Runner pushes a build per commit; without the filter its releases stood behind the pages read.
+    final List<String> urls = new ArrayList<>();
+    final SourceClient recording = new SourceClient() {
+      @Override
+      public String get(final String url) {
+        urls.add(url);
+        return """
+            {"next": null, "results": [
+              {"name": "alpine-v19.6.1", "last_updated": "2026-11-24T14:39:04Z", "digest": "sha256:aaa"}
+            ]}
+            """;
+      }
+    };
+    final ComponentEntity component = component("gitlab/gitlab-runner");
+    component.setTagPattern("^alpine-v\\d+\\.\\d+\\.\\d+$");
+
+    final List<VersionCandidate> candidates = new DockerHubAdapter(recording).fetchCandidates(component);
+
+    assertEquals(1, urls.size());
+    assertTrue(urls.getFirst().endsWith("&page=1&name=alpine-v"), urls.getFirst());
+    assertEquals("alpine-v19.6.1", candidates.getFirst().tag());
+  }
+
+  @Test
   void readsReleasesFromGitHubAndLeavesDraftsOut() {
     final String payload = """
         [

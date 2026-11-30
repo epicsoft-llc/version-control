@@ -1,6 +1,7 @@
 package one.epicsoft.vc.adapter;
 
 import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import one.epicsoft.vc.enums.SourceType;
@@ -9,11 +10,14 @@ import one.epicsoft.vc.version.VersionCandidate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import org.springframework.stereotype.Component;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
+import static java.util.Objects.isNull;
 import static one.epicsoft.vc.util.VcUtil.nonBlank;
 
 /**
@@ -34,7 +38,16 @@ import static one.epicsoft.vc.util.VcUtil.nonBlank;
 public class DockerHubAdapter implements SourceAdapter {
 
   private static final String URL =
-    "https://hub.docker.com/v2/repositories/%s/tags?page_size=100&ordering=last_updated&page=%d";
+    "https://hub.docker.com/v2/repositories/%s/tags?page_size=100&ordering=last_updated&page=%d%s";
+
+  /** Punctuation that stands for itself in a pattern, plain or escaped. */
+  private static final String LITERAL_PUNCTUATION = "-_/:@=";
+
+  /** Escaped, these stand for themselves as well. */
+  private static final String ESCAPED_LITERALS = ".+-_/:@=";
+
+  /** A character followed by one of these may be missing from a tag the pattern accepts. */
+  private static final String OPTIONAL_QUANTIFIERS = "?*{";
 
   /**
    * How many pages are read at most.
@@ -44,7 +57,8 @@ public class DockerHubAdapter implements SourceAdapter {
    * the check would then report that the rule matches nothing while the rule is
    * correct. Five hundred tags cover the repositories this tool watches, and the
    * cap is there so that a repository with tens of thousands of tags cannot turn
-   * one check into a crawl.
+   * one check into a crawl. A repository that pushes a build per commit needs the
+   * name filter as well ({@link #nameFilter(String)}).
    */
   private static final int MAX_PAGES = 5;
 
@@ -65,6 +79,12 @@ public class DockerHubAdapter implements SourceAdapter {
   @Override
   @Nonnull
   public List<VersionCandidate> fetchCandidates(@Nonnull final ComponentEntity component) {
+    return this.fetchCandidates(component, component.getTagPattern());
+  }
+
+  @Override
+  @Nonnull
+  public List<VersionCandidate> fetchCandidates(@Nonnull final ComponentEntity component, @Nullable final String tagPattern) {
     if (!nonBlank(component.getSourceRef())) {
       throw new SourceException("Component has no source reference; expected a repository such as library/postgres");
     }
@@ -75,9 +95,11 @@ public class DockerHubAdapter implements SourceAdapter {
       throw new SourceException("Source reference '" + repository + "' needs a namespace, for example library/"
                                 + repository);
     }
+    final String filter = this.nameFilter(tagPattern);
+    final String query = isNull(filter) ? "" : "&name=%s".formatted(URLEncoder.encode(filter, StandardCharsets.UTF_8));
     final List<VersionCandidate> candidates = new ArrayList<>();
     for (int page = 1; page <= MAX_PAGES; page++) {
-      final String payload = this.sourceClient.get(URL.formatted(repository, page));
+      final String payload = this.sourceClient.get(URL.formatted(repository, page, query));
       final List<VersionCandidate> onPage = this.parse(payload);
       candidates.addAll(onPage);
       if (onPage.size() < PAGE_SIZE || !hasNextPage(payload)) {
@@ -85,9 +107,41 @@ public class DockerHubAdapter implements SourceAdapter {
       }
     }
     if (candidates.isEmpty()) {
-      throw new SourceException("Docker Hub lists no tags for this repository");
+      throw new SourceException(isNull(filter) ? "Docker Hub lists no tags for this repository"
+                                : "Docker Hub lists no tags containing '%s' for this repository".formatted(filter));
     }
     return candidates;
+  }
+
+  /**
+   * The literal start of an anchored tag pattern, which Docker Hub can filter on: {@code ^alpine-v\d+} gives
+   * {@code alpine-v}. Without it, the releases of a repository that pushes a build per commit (GitLab Runner) fall
+   * behind the pages read. Null when the pattern has no start that every accepted tag shares - a filter must never
+   * drop a tag the pattern accepts.
+   */
+  @Override
+  @Nullable
+  public String nameFilter(@Nullable final String tagPattern) {
+    final StringBuilder prefix = new StringBuilder();
+    if (nonBlank(tagPattern) && tagPattern.startsWith("^") && tagPattern.indexOf('|') < 0) {
+      int index = 1;
+      boolean literal = true;
+      while (literal && index < tagPattern.length()) {
+        final char current = tagPattern.charAt(index);
+        final boolean escaped = current == '\\' && index + 1 < tagPattern.length()
+                                && ESCAPED_LITERALS.indexOf(tagPattern.charAt(index + 1)) >= 0;
+        final int next = index + (escaped ? 2 : 1);
+        final char following = next < tagPattern.length() ? tagPattern.charAt(next) : '$';
+        literal = (escaped || Character.isLetterOrDigit(current) || LITERAL_PUNCTUATION.indexOf(current) >= 0)
+                  && OPTIONAL_QUANTIFIERS.indexOf(following) < 0;
+        if (literal) {
+          prefix.append(escaped ? tagPattern.charAt(index + 1) : current);
+          literal = following != '+';
+        }
+        index = next;
+      }
+    }
+    return prefix.isEmpty() ? null : prefix.toString();
   }
 
   /**

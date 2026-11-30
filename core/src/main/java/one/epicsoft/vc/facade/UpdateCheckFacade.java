@@ -46,6 +46,7 @@ import static java.util.Objects.isNull;
 import static java.util.Objects.requireNonNullElse;
 import static java.util.Objects.nonNull;
 import static one.epicsoft.vc.util.VcUtil.nonBlank;
+import static one.epicsoft.vc.util.VcUtil.nonEquals;
 
 /**
  * Asks a source what exists and writes down what it found.
@@ -119,16 +120,20 @@ public class UpdateCheckFacade {
     // A component made of packages is previewed on its leading package, under the configured rule as in the check.
     final String leadingPackage = AllowedCandidates.leadingPackage(this.componentService.findPackages(componentId));
 
+    final SourceAdapter adapter = this.adapterFor(component);
     final Optional<UpdateCheckEntity> stored = this.updateCheckService.findByComponent(componentId);
     final List<VersionCandidate> candidates =
-        stored.filter(this::withinBudget)
-              .map(check -> CandidateTags.parse(check.getCandidateTags()))
-              // Outside the bound the preview pays for itself by running a real
-              // check, which stores what it found for every preview after it.
-              .orElseGet(() -> CandidateTags.parse(this.check(componentId).getCandidateTags()))
-              .stream()
-              .filter(candidate -> isNull(leadingPackage) || leadingPackage.equals(candidate.packageName()))
-              .toList();
+        (this.asksForOtherNames(adapter, component, request)
+         // The stored tags are only those the stored pattern asked the source for.
+         ? adapter.fetchCandidates(component, request.getTagPattern())
+         : stored.filter(this::withinBudget)
+                 .map(check -> CandidateTags.parse(check.getCandidateTags()))
+                 // Outside the bound the preview pays for itself by running a real
+                 // check, which stores what it found for every preview after it.
+                 .orElseGet(() -> CandidateTags.parse(this.check(componentId).getCandidateTags())))
+            .stream()
+            .filter(candidate -> isNull(leadingPackage) || leadingPackage.equals(candidate.packageName()))
+            .toList();
     if (candidates.isEmpty()) {
       throw new VersionRuleException("The last check of this component found no versions");
     }
@@ -454,6 +459,12 @@ public class UpdateCheckFacade {
    * preview button that ignores it is a way around the bound. What the reader
    * gets in that case is the message that nothing was found, not another request.
    */
+  private boolean asksForOtherNames(@Nonnull final SourceAdapter adapter, @Nonnull final ComponentEntity component,
+                                    @Nonnull final VersionPreviewRequest request) {
+    return nonBlank(request.getTagPattern())
+           && nonEquals(adapter.nameFilter(request.getTagPattern()), adapter.nameFilter(component.getTagPattern()));
+  }
+
   private boolean withinBudget(@Nonnull final UpdateCheckEntity check) {
     return nonNull(check.getCheckedAt())
            && check.getCheckedAt().isAfter(Instant.now().minus(this.checkProperties.getMinInterval()));

@@ -4,6 +4,14 @@ All notable changes to this project are documented here, grouped as in
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). A release is headed by its tag and date,
 `## [1.2.3] - YYYY-MM-DD`; changes from before the first tag are headed by their date alone.
 
+## [0.10.9] - 2026-11-30
+
+### Fixed
+- A Docker Hub image whose newest tags are builds - GitLab Runner pushes one per commit - kept its releases behind
+  the five hundred tags a check reads, and the check reported "No candidate matches the rule". A tag pattern
+  with a literal start (`^alpine-v…`) now asks Docker Hub only for tags containing it. A preview whose pattern
+  starts differently asks Docker Hub itself instead of reusing the stored tags
+
 ## [0.10.8] - 2026-11-30
 
 ### Changed

@@ -12,7 +12,7 @@ plugins {
 }
 
 group = "one.epicsoft.vc"
-version = "0.10.8"
+version = "0.10.9"
 
 // ###########################################################
 // #### Dependency updates
