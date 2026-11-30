@@ -4,6 +4,13 @@ All notable changes to this project are documented here, grouped as in
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). A release is headed by its tag and date,
 `## [1.2.3] - YYYY-MM-DD`; changes from before the first tag are headed by their date alone.
 
+## [0.10.8] - 2026-11-30
+
+### Changed
+- Both images are rebuilt on the current Alpine packages; the published ones lacked libexpat 2.11.0, libffi
+  3.8.2, libxml2 2.13.9-r5 and zstd 1.6.0-r1
+- Gradle wrapper 9.9.3, semver4j 6.1.0, Vitest 5.1.2
+
 ## [0.10.7] - 2026-11-22
 
 ### Added
