@@ -24,7 +24,7 @@ variables:
   JDK_IMAGE: eclipse-temurin:25-jdk
   JRE_IMAGE_VERSION: 25-jre-alpine
   NODE_IMAGE: node:24-alpine
-  ALPINE_IMAGE: alpine:3.24
+  ALPINE_IMAGE: alpine:3.25
   BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
   #### Where a release goes besides the GitLab registry. The jobs that publish
   #### there run only where the credentials exist, so a fork builds without them.
