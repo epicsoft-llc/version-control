@@ -4,6 +4,15 @@ All notable changes to this project are documented here, grouped as in
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). A release is headed by its tag and date,
 `## [1.2.3] - YYYY-MM-DD`; changes from before the first tag are headed by their date alone.
 
+## [0.10.10] - 2026-12-13
+
+### Changed
+- Gradle wrapper 9.9.4, semver4j 6.2.0, springdoc-openapi 3.3.0, Angular 22.3.3, jsdom 31.3.0
+
+### Security
+- Both images are rebuilt on the current Alpine packages; the published ones lacked OpenSSL 3.5.10, BusyBox
+  1.37.0-r32, apk-tools 3.0.12, libffi 3.8.3 and xz 5.8.5
+
 ## [0.10.9] - 2026-11-30
 
 ### Fixed
