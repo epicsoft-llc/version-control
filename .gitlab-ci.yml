@@ -14,6 +14,15 @@ stages:
   - security
   - artifact
   - release
+  - check
+
+#### Warns about updates and known vulnerabilities in the published images: DEP:image and SEC:image
+include:
+  - project: epicsoft-networks/ci
+    ref: main
+    file: templates/image-check.yml
+    inputs:
+      images: "$CI_REGISTRY_IMAGE:vc-core-latest $CI_REGISTRY_IMAGE:vc-dashboard-latest"
 
 variables:
   VERSION: ${CI_COMMIT_REF_NAME}
