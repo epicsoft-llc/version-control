@@ -4,6 +4,15 @@ All notable changes to this project are documented here, grouped as in
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). A release is headed by its tag and date,
 `## [1.2.3] - YYYY-MM-DD`; changes from before the first tag are headed by their date alone.
 
+## [0.10.11] - 2026-12-25
+
+### Changed
+- Spring Boot 4.2.1, springdoc-openapi 3.3.1, Angular 22.3.4, ngx-translate 18.2.0
+
+### Security
+- Both images are rebuilt on the current Alpine packages; the published ones lacked BusyBox 1.37.0-r35
+  (CVE-2026-38754, CVE-2026-38753, CVE-2025-60876, CVE-2026-124747, CVE-2026-38755) and apk-tools 3.0.15
+
 ## [0.10.10] - 2026-12-13
 
 ### Changed
