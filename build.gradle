@@ -12,7 +12,7 @@ plugins {
 }
 
 group = "one.epicsoft.vc"
-version = "0.10.10"
+version = "0.10.11"
 
 // ###########################################################
 // #### Dependency updates
@@ -155,9 +155,8 @@ subprojects {
       // access cannot do — and the plugin reports it as a bare "Analysis failed".
       analyzers.assemblyEnabled = false
       analyzers.retirejs.enabled = false
-      analyzers.nodeEnabled = false
       analyzers.nodePackage.enabled = false
-      analyzers.nodeAuditEnabled = false
+      analyzers.nodeAudit.enabled = false
       analyzers.nuspecEnabled = false
       analyzers.bundleAuditEnabled = false
       analyzers.pyPackageEnabled = false
