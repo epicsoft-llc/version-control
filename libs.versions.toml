@@ -11,7 +11,7 @@ epicsoftDepCheck = "0.6.1"
 #### https://mvnrepository.com/artifact/org.projectlombok/lombok
 lombok = "1.18.48"
 #### https://mvnrepository.com/artifact/org.mapstruct/mapstruct
-mapstruct = "1.6.3"
+mapstruct = "1.7.0"
 #### https://mvnrepository.com/artifact/org.projectlombok/lombok-mapstruct-binding
 lombokMapstructBinding = "0.2.0"
 #### https://mvnrepository.com/artifact/org.semver4j/semver4j
