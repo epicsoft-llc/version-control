@@ -4,6 +4,15 @@ All notable changes to this project are documented here, grouped as in
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). A release is headed by its tag and date,
 `## [1.2.3] - YYYY-MM-DD`; changes from before the first tag are headed by their date alone.
 
+## [0.10.12] - 2027-01-01
+
+### Changed
+- MapStruct 1.7.0
+
+### Security
+- Both images are rebuilt on the current Alpine packages; the published ones lacked musl 1.2.6-r5
+  (OVE-20261229-0001 and the rest of the fix for CVE-2026-107891)
+
 ## [0.10.11] - 2026-12-25
 
 ### Changed
